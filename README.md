@@ -15,7 +15,8 @@ All encryption happens in your browser. The server never sees your master passwo
 - **Security report**: weak, reused and old passwords, plus an optional breach check against Have I Been Pwned (k-anonymity: only 5 hash characters leave your browser)
 - **Import** from Bitwarden, Chrome, Firefox, 1Password or any other CSV, from pwManager backups, and from the **old Python version** (`.key` + `.pass` files)
 - **Export** as an encrypted backup (.json) or a plain CSV
-- Auto-lock after inactivity, clipboard auto-clear, search, keyboard shortcuts (`/` to search, `n` for a new item), dark mode, works on phones
+- Hidden items: mark sensitive entries as hidden so they stay off screen (list, search, folders, security report and the extension's search) until you press **Show hidden items** or `h`; it resets every time the vault locks, and the flag is encrypted with the item
+- Auto-lock after inactivity, clipboard auto-clear, search, keyboard shortcuts (`/` to search, `n` for a new item, `h` to show/hide hidden items), dark mode, works on phones
 - Hardened server: brute-force lockout, CSRF protection, strict CSP, HttpOnly/SameSite cookies, session list with remote logout, no third-party JS
 
 ## Chrome extension (autofill)

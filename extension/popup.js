@@ -71,7 +71,8 @@ async function renderList() {
   const host = (() => { try { return new URL(tab.url).hostname.replace(/^www\./, ""); } catch { return ""; } })();
   let list, title;
   if (q) {
-    list = all.filter((i) => [i.name, i.username, i.url, i.folder].some((v) => v.toLowerCase().includes(q)))
+    // Hidden items are only offered as matches for the site you are on, never in search.
+    list = all.filter((i) => !i.hidden).filter((i) => [i.name, i.username, i.url, i.folder].some((v) => v.toLowerCase().includes(q)))
       .sort((a, b) => a.name.localeCompare(b.name)).slice(0, 50);
     title = `Search results (${list.length})`;
   } else {

@@ -14,6 +14,7 @@ const state = {
   search: "",
   selected: null,
   audit: null,       // cached breach results: Map password -> count
+  showHidden: false, // reveal items marked "hidden"; never persisted, reset on lock
 };
 
 const PREF_DEFAULTS = { autolock: 15, clipboard: 30, theme: "auto", gen: { length: 20, lower: true, upper: true, digits: true, symbols: true, ambiguous: false } };
@@ -247,6 +248,7 @@ function lock(silent = false) {
   state.items.clear();
   state.selected = null;
   state.audit = null;
+  state.showHidden = false;
   stopTimers();
   $("#item-list").replaceChildren();
   $("#detail").replaceChildren();
@@ -325,7 +327,9 @@ function totpWidget(item, big = false) {
 }
 
 // ============================================================================ vault rendering
-const sortedItems = () => Array.from(state.items.values()).sort((a, b) =>
+/** Items that may be on screen right now: hidden ones only while "Show hidden" is on. */
+const visibleItems = () => Array.from(state.items.values()).filter((i) => state.showHidden || !i.data.hidden);
+const sortedItems = (items = visibleItems()) => items.sort((a, b) =>
   (b.data.favorite ? 1 : 0) - (a.data.favorite ? 1 : 0) || (a.data.name || "").localeCompare(b.data.name || "", undefined, { sensitivity: "base" }));
 
 function matches(item) {
@@ -346,7 +350,7 @@ function renderAll() {
 }
 
 function renderSidebar() {
-  const items = Array.from(state.items.values());
+  const items = visibleItems();
   $("#count-all").textContent = items.length;
   $("#count-fav").textContent = items.filter((i) => i.data.favorite).length || "";
   $("#count-totp").textContent = items.filter((i) => i.data.totp).length || "";
@@ -359,6 +363,18 @@ function renderSidebar() {
   if (!folders.length) $("#folder-list").append(h("p", { class: "hint pad" }, "Add a folder to an item to see it here."));
   $("#folder-options").replaceChildren(...folders.map((f) => h("option", { value: f })));
   for (const b of $$(".nav-item")) b.classList.toggle("active", b.dataset.filter === state.filter);
+  const t = $("#toggle-hidden");
+  t.classList.toggle("on", state.showHidden);
+  t.setAttribute("aria-pressed", String(state.showHidden));
+  t.firstElementChild.textContent = state.showHidden ? "🙈 Hide hidden items" : "👁 Show hidden items";
+}
+
+function toggleShowHidden(force) {
+  state.showHidden = force ?? !state.showHidden;
+  const sel = state.items.get(state.selected);
+  if (!state.showHidden && sel?.data.hidden) state.selected = null;
+  if (!state.showHidden && state.filter.startsWith("folder:") && !visibleItems().some((i) => i.data.folder === state.filter.slice(7))) state.filter = "all";
+  renderAll();
 }
 
 function renderList() {
@@ -382,6 +398,7 @@ function renderList() {
     return h("li", { class: item.id === state.selected ? "active" : "", dataset: { id: item.id }, tabindex: "0" },
       avatar(d.name),
       h("div", { class: "meta" }, h("div", { class: "title" }, d.name || "(no name)"), h("div", { class: "sub" }, sub)),
+      d.hidden ? h("span", { class: "hidden-mark", title: "Hidden item" }, "🙈") : null,
       d.favorite ? h("span", { class: "star", title: "Favorite" }, "★") : null);
   }));
   updateTotps();
@@ -447,6 +464,7 @@ function renderDetail() {
       h("button", { class: "icon-btn back-btn", onclick: () => $("#view-vault").classList.remove("show-detail"), "aria-label": "Back" }, "←"),
       avatar(d.name, true),
       h("div", { class: "grow" }, h("h2", {}, d.name || "(no name)"), h("div", { class: "muted" }, hostOf(d.url))),
+      h("button", { class: "icon-btn", title: d.hidden ? "Unhide (show normally)" : "Hide (only shown with “Show hidden items”)", onclick: () => toggleItemHidden(item) }, d.hidden ? "🙈" : "👁"),
       h("button", { class: "icon-btn", title: d.favorite ? "Unfavorite" : "Favorite", onclick: () => toggleFavorite(item) }, d.favorite ? "★" : "☆"),
       h("button", { class: "btn", onclick: () => openEditor(item) }, "Edit"),
       h("button", { class: "btn danger-outline", onclick: () => deleteItem(item) }, "Delete")),
@@ -484,6 +502,7 @@ function openEditor(item = null, preset = {}) {
   const d = item ? item.data : { folder: state.filter.startsWith("folder:") ? state.filter.slice(7) : "", favorite: state.filter === "favorites", ...preset };
   for (const k of ["name", "username", "password", "url", "folder", "totp", "notes"]) f[k].value = d[k] || "";
   f.favorite.checked = !!d.favorite;
+  f.hidden.checked = !!d.hidden;
   f.password.type = "password";
   updateItemMeter();
   dlg.returnValue = "";
@@ -496,7 +515,7 @@ function openEditor(item = null, preset = {}) {
       ...(item ? item.data : {}),
       name: f.name.value.trim(), username: f.username.value.trim(), password: f.password.value,
       url: f.url.value.trim(), folder: f.folder.value.trim(), totp: f.totp.value.trim(),
-      notes: f.notes.value, favorite: f.favorite.checked,
+      notes: f.notes.value, favorite: f.favorite.checked, hidden: f.hidden.checked,
     };
     if (!data.name) return setError(f, "Give the item a name");
     if (data.totp) {
@@ -510,8 +529,14 @@ function openEditor(item = null, preset = {}) {
       const id = await saveItem(item, data);
       dlg.close();
       state.audit = null;
-      renderSidebar(); renderList(); select(id);
-      toast(item ? "Saved" : "Item added");
+      if (data.hidden && !state.showHidden) {
+        state.selected = null;
+        renderAll();
+        toast(item ? "Saved and hidden" : "Hidden item added — use “Show hidden items” to see it");
+      } else {
+        renderSidebar(); renderList(); select(id);
+        toast(item ? "Saved" : "Item added");
+      }
     } catch (err) {
       setError(f, err.message);
     }
@@ -530,6 +555,15 @@ async function deleteItem(item) {
   } catch (err) { toast(err.message, true); }
 }
 
+async function toggleItemHidden(item) {
+  try {
+    await saveItem(item, { ...item.data, hidden: !item.data.hidden });
+    if (!item.data.hidden && !state.showHidden) state.selected = null;
+    renderAll();
+    toast(item.data.hidden ? "Item unhidden" : "Item hidden");
+  } catch (err) { toast(err.message, true); }
+}
+
 async function toggleFavorite(item) {
   try {
     await saveItem(item, { ...item.data, favorite: !item.data.favorite });
@@ -539,7 +573,7 @@ async function toggleFavorite(item) {
 
 // ============================================================================ security report
 function computeAudit() {
-  const items = Array.from(state.items.values()).filter((i) => i.data.password);
+  const items = visibleItems().filter((i) => i.data.password);
   const byPw = new Map();
   for (const i of items) byPw.set(i.data.password, [...(byPw.get(i.data.password) || []), i]);
   const reused = [...byPw.values()].filter((g) => g.length > 1);
@@ -631,7 +665,7 @@ function openSettings() {
   $("#set-theme").value = prefs.theme;
   $("#import-status").textContent = "";
   for (const f of $$("#dlg-settings form")) { f.reset(); setError(f, ""); }
-  $("#about-line").textContent = `Logged in as ${state.me.username} · account created ${new Date(state.me.created_at * 1000).toLocaleDateString()} · ${state.items.size} items`;
+  $("#about-line").textContent = `Logged in as ${state.me.username} · account created ${new Date(state.me.created_at * 1000).toLocaleDateString()} · ${visibleItems().length} items`;
   renderTotpSection();
   loadSessions();
   $("#dlg-settings").showModal();
@@ -827,8 +861,8 @@ async function exportCSV() {
   try {
     await busy("Verifying…", () => verifyMaster(pw));
   } catch (err) { toast(err.message, true); return; }
-  const rows = [["folder", "favorite", "name", "url", "username", "password", "totp", "notes"],
-    ...sortedItems().map(({ data: d }) => [d.folder, d.favorite ? 1 : "", d.name, d.url, d.username, d.password, d.totp, d.notes])];
+  const rows = [["folder", "favorite", "hidden", "name", "url", "username", "password", "totp", "notes"],
+    ...sortedItems(Array.from(state.items.values())).map(({ data: d }) => [d.folder, d.favorite ? 1 : "", d.hidden ? 1 : "", d.name, d.url, d.username, d.password, d.totp, d.notes])];
   download(`pwmanager-export-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(rows), "text/csv");
 }
 
@@ -906,6 +940,7 @@ function wire() {
         "copy-generated": () => copy($("#gen-value").textContent, "Password"),
         "toggle-visibility": () => { const i = el.closest(".input-row").querySelector("input"); i.type = i.type === "password" ? "text" : "password"; },
         "fill-generated": () => openGenerator(el.closest(".input-row").querySelector("input")),
+        "toggle-hidden": () => toggleShowHidden(),
         "toggle-sidebar": () => $("#view-vault").classList.toggle("show-sidebar"),
         "import-legacy": onImportLegacy,
         "export-backup": () => exportBackup().catch((err) => toast(err.message, true)),
@@ -925,6 +960,7 @@ function wire() {
     if (!state.vaultKey || $("dialog[open]")) return;
     const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
     if (e.key === "/" && !typing) { e.preventDefault(); $("#search").focus(); }
+    else if (e.key === "h" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); toggleShowHidden(); }
     else if (e.key === "n" && !typing && !e.ctrlKey && !e.metaKey) { e.preventDefault(); openEditor(); }
     else if (e.key === "Escape" && document.activeElement === $("#search")) { $("#search").value = ""; state.search = ""; renderList(); $("#search").blur(); }
   });

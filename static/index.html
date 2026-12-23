@@ -78,6 +78,7 @@
       <button class="nav-item" data-filter="audit">🛡 Security report <span class="count warn" id="count-audit"></span></button>
       <h3>Folders</h3>
       <div id="folder-list"></div>
+      <button class="nav-item hidden-toggle" id="toggle-hidden" data-action="toggle-hidden" aria-pressed="false" title="Show or hide items marked hidden (shortcut: h). Resets when the vault locks."><span>👁 Show hidden items</span></button>
     </nav>
 
     <section class="list-pane">
@@ -109,6 +110,7 @@
       <label>Authenticator key (TOTP) <input name="totp" maxlength="1000" placeholder="Base32 secret or otpauth:// URI" autocapitalize="off" spellcheck="false"></label>
       <label>Notes <textarea name="notes" rows="4" maxlength="20000"></textarea></label>
       <label class="check"><input type="checkbox" name="favorite"> Favorite</label>
+      <label class="check"><input type="checkbox" name="hidden"> Hidden — only shown after “Show hidden items” (for sites you don't want on screen)</label>
       <p class="error" role="alert"></p>
       <div class="row end">
         <button type="button" class="btn ghost" data-close>Cancel</button>

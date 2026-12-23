@@ -120,6 +120,7 @@ export function csvToItems(text) {
     folder: pick("folder", "group", "category", "grouping"),
     totp: pick("totp", "login_totp", "otp", "otpauth"),
     favorite: pick("favorite", "fav"),
+    hidden: pick("hidden"),
   };
   if (idx.password < 0) throw new Error("CSV has no 'password' column");
   const get = (r, k) => (idx[k] >= 0 ? (r[idx[k]] ?? "").trim() : "");
@@ -132,6 +133,7 @@ export function csvToItems(text) {
       url, username: get(r, "username"), password: r[idx.password] ?? "",
       notes: get(r, "notes"), folder: get(r, "folder"), totp: get(r, "totp"),
       favorite: ["1", "true", "yes"].includes(get(r, "favorite").toLowerCase()),
+      hidden: ["1", "true", "yes"].includes(get(r, "hidden").toLowerCase()),
     };
   }).filter((it) => it.password || it.username || it.notes);
 }

@@ -154,6 +154,9 @@ legend { color: var(--muted); font-size: 0.9rem; padding: 0 0.3rem; }
 .item-list .title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-list .sub { color: var(--muted); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-list .star { color: var(--warn); }
+.item-list .hidden-mark { font-size: 0.85rem; opacity: 0.8; }
+.hidden-toggle { margin-top: auto; border-top: 1px solid var(--border); border-radius: 0 0 7px 7px; color: var(--muted); }
+.hidden-toggle.on { color: var(--warn); font-weight: 600; }
 .item-list .totp-inline { font-family: var(--mono); font-weight: 600; letter-spacing: 0.08em; }
 .empty { color: var(--muted); text-align: center; padding: 2.5rem 1rem; }
 

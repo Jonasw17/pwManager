@@ -93,7 +93,7 @@ export async function sync() {
     try {
       const d = await C.decryptJSON(key, it.data);
       out.push({ id: it.id, name: d.name || "", username: d.username || "", password: d.password || "",
-        url: d.url || "", totp: d.totp || "", favorite: !!d.favorite, folder: d.folder || "" });
+        url: d.url || "", totp: d.totp || "", favorite: !!d.favorite, hidden: !!d.hidden, folder: d.folder || "" });
     } catch { /* skip undecryptable items */ }
   }
   await chrome.storage.session.set({ items: out, syncedAt: Date.now() });
