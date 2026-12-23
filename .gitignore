@@ -14,3 +14,7 @@ pwmanager-backup-*.json
 pwmanager-export-*.csv
 
 .idea/
+
+# Server-specific settings and Caddy state (certificates, local CA private key)
+.env
+caddy/

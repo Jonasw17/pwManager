@@ -1,7 +1,25 @@
-# Caddy gets and renews a Let's Encrypt certificate automatically.
-# Point a DNS record for this name at your server first, and open ports 80 + 443.
-vault.example.com {
+# Used by docker-compose.yml. Settings come from .env:
+#   PWM_HOSTS       comma-free, space-separated list of names/IPs the vault is reached by
+#   PWM_HTTPS_PORT  external HTTPS port (Caddy listens on 8443 inside the container)
+#   PWM_TLS         "internal" = Caddy's own local CA (LAN use; trust caddy/data/caddy/pki/authorities/local/root.crt
+#                   on your devices), or an e-mail address for a real Let's Encrypt certificate
+#                   (needs a public domain and port 443 reachable).
+{
+	admin off
+	https_port 8443
+	http_port 8080
+	skip_install_trust
+	servers {
+		protocols h1 h2
+	}
+}
+
+https://{$PWM_HOSTS} {
+	tls {$PWM_TLS}
 	encode gzip
-	# Use pwmanager:8000 instead if Caddy runs inside docker-compose.
-	reverse_proxy 127.0.0.1:8000
+	header {
+		Strict-Transport-Security "max-age=63072000"
+		-Server
+	}
+	reverse_proxy pwmanager:8000
 }

@@ -1,40 +1,69 @@
-# Quick start:  docker compose up -d --build
-# Then put it behind HTTPS (see deploy/Caddyfile) - the app refuses to run over plain HTTP
-# except on localhost, because browsers only expose Web Crypto in secure contexts.
+# Hardened deployment: Caddy terminates HTTPS, the app is never exposed directly.
+#
+#   cp .env.example .env      # set PWM_BIND_IP / PWM_HOSTS for your server
+#   mkdir -p data caddy/data caddy/config
+#   sudo chown -R 10001:10001 data && sudo chown -R 10002:10002 caddy
+#   sudo docker compose up -d --build
+#
+# Both containers restart automatically when the server boots (as long as the Docker service is enabled).
+
+x-hardening: &hardening
+  restart: always
+  read_only: true
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  pids_limit: 128
+  logging:
+    driver: json-file
+    options: { max-size: "5m", max-file: "3" }
+
 services:
   pwmanager:
+    <<: *hardening
     build: .
+    image: pwmanager:local
     container_name: pwmanager
-    restart: unless-stopped
-    # Only reachable from the host itself; the reverse proxy forwards to it.
-    ports:
-      - "127.0.0.1:8000:8000"
+    user: "10001:10001"
+    # No "ports:" on purpose - only reachable by Caddy over the internal network.
+    networks: [backend]
     volumes:
       - ./data:/data
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid,nodev
     environment:
-      # auto = registration open until the first account exists, then closed.
-      PWM_REGISTRATION: "auto"
+      PWM_REGISTRATION: ${PWM_REGISTRATION:-auto}
       PWM_COOKIE_SECURE: "true"
       PWM_SESSION_IDLE_MINUTES: "60"
       PWM_SESSION_MAX_HOURS: "24"
-    read_only: true
+    mem_limit: 256m
+    cpus: 1.0
+
+  caddy:
+    <<: *hardening
+    image: caddy:2.10-alpine
+    container_name: pwmanager-caddy
+    user: "10002:10002"
+    depends_on: [pwmanager]
+    networks: [frontend, backend]
+    ports:
+      # Bound to one interface only. Docker-published ports bypass ufw, so don't use 0.0.0.0
+      # unless you mean to expose it everywhere.
+      - "${PWM_BIND_IP:-127.0.0.1}:${PWM_HTTPS_PORT:-8443}:8443"
+    environment:
+      PWM_HOSTS: ${PWM_HOSTS:-localhost}
+      PWM_TLS: ${PWM_TLS:-internal}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/data:/data        # certificates + local CA (root.crt lives here)
+      - ./caddy/config:/config
     tmpfs:
-      - /tmp
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
+      - /tmp:size=8m,noexec,nosuid,nodev
+    mem_limit: 128m
+    cpus: 0.5
 
-  # Optional: automatic HTTPS with Let's Encrypt. Uncomment, set your domain in deploy/Caddyfile,
-  # and change the Caddyfile upstream to pwmanager:8000.
-  # caddy:
-  #   image: caddy:2
-  #   restart: unless-stopped
-  #   ports: ["80:80", "443:443"]
-  #   volumes:
-  #     - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-  #     - caddy_data:/data
-  #   depends_on: [pwmanager]
-
-# volumes:
-#   caddy_data:
+networks:
+  backend:
+    internal: true   # no internet access for the app; it never needs it
+  frontend: {}

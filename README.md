@@ -29,26 +29,37 @@ vault key ──AES-256-GCM──► each item  ──► server stores cipherte
 Changing your master password only re-wraps the vault key; the items themselves are not touched.
 **If you forget your master password, nobody can recover your vault.** Keep an encrypted backup.
 
-## Deploying on a Linux server (Docker, recommended)
+## Deploying on a Linux server (Docker)
 
-Browsers only allow Web Crypto over **HTTPS**, so the app needs a domain (or subdomain) and a TLS certificate. Caddy handles that automatically.
+Browsers only allow Web Crypto over **HTTPS**, so the stack includes Caddy as an HTTPS reverse proxy.
+The app container is never published: it sits on an internal Docker network with no internet access, and only Caddy can reach it.
+Both containers run as non-root users, with read-only filesystems, all capabilities dropped and `no-new-privileges`.
+They use `restart: always`, so they come back up whenever the server boots.
 
 ```bash
-# 1. Copy this folder to the server, e.g. /srv/pwmanager
-cd /srv/pwmanager
-docker compose up -d --build          # app now listens on 127.0.0.1:8000
-
-# 2. HTTPS with Caddy (install: https://caddyserver.com/docs/install)
-#    Point DNS for vault.yourdomain.com at the server and open ports 80/443, then:
-sudo cp deploy/Caddyfile /etc/caddy/Caddyfile   # edit the domain name first
-sudo systemctl reload caddy
+cd /path/to/pwManager
+cp .env.example .env              # set PWM_BIND_IP, PWM_HOSTS (e.g. your LAN IP)
+mkdir -p data caddy/data caddy/config
+sudo chown -R 10001:10001 data && sudo chown -R 10002:10002 caddy
+sudo docker compose up -d --build
 ```
 
-Open `https://vault.yourdomain.com` and create your account. Registration then closes automatically.
+Then open `https://<PWM_HOSTS>:8443` and create your account. Registration then closes automatically.
 
-If you prefer nginx, see `deploy/nginx.conf`. To run without Docker, see `deploy/pwmanager.service` (systemd, with sandboxing).
+**LAN use (`PWM_TLS=internal`):** Caddy signs certificates with its own local CA. To get rid of the browser warning, install
+`caddy/data/caddy/pki/authorities/local/root.crt` as a trusted root on your devices
+(Windows: double-click → Install Certificate → Local Machine → "Trusted Root Certification Authorities").
+Keep `caddy/` private: it holds that CA's private key.
 
-### Configuration (environment variables)
+**Public domain:** set `PWM_HOSTS=vault.example.com`, `PWM_TLS=you@example.com`, and publish port 443 instead of 8443.
+
+To update after pulling new code: `sudo docker compose up -d --build`.
+
+### Without Docker
+
+See `deploy/pwmanager.service` (systemd, with sandboxing) and `deploy/nginx.conf`.
+
+### App configuration (environment variables)
 
 | Variable | Default | Meaning |
 |---|---|---|

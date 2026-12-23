@@ -9,3 +9,5 @@ tests
 *.pass
 *.csv
 pwmanager-backup-*.json
+caddy
+.env
