@@ -42,7 +42,10 @@ services:
 
   caddy:
     <<: *hardening
-    image: caddy:2.10-alpine
+    build:
+      context: ./deploy
+      dockerfile: Caddy.Dockerfile
+    image: pwmanager-caddy:local
     container_name: pwmanager-caddy
     user: "10002:10002"
     depends_on: [pwmanager]
