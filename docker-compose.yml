@@ -57,6 +57,7 @@ services:
     environment:
       PWM_HOSTS: ${PWM_HOSTS:-localhost}
       PWM_TLS: ${PWM_TLS:-internal}
+      PWM_DEFAULT_SNI: ${PWM_BIND_IP:-localhost}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./caddy/data:/data        # certificates + local CA (root.crt lives here)

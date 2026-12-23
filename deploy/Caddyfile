@@ -9,6 +9,8 @@
 	https_port 8443
 	http_port 8080
 	skip_install_trust
+	# Browsers send no SNI when you browse to an IP address; serve that IP's certificate then.
+	default_sni {$PWM_DEFAULT_SNI}
 	servers {
 		protocols h1 h2
 	}
