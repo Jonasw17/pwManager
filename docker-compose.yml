@@ -1,0 +1,40 @@
+# Quick start:  docker compose up -d --build
+# Then put it behind HTTPS (see deploy/Caddyfile) - the app refuses to run over plain HTTP
+# except on localhost, because browsers only expose Web Crypto in secure contexts.
+services:
+  pwmanager:
+    build: .
+    container_name: pwmanager
+    restart: unless-stopped
+    # Only reachable from the host itself; the reverse proxy forwards to it.
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data:/data
+    environment:
+      # auto = registration open until the first account exists, then closed.
+      PWM_REGISTRATION: "auto"
+      PWM_COOKIE_SECURE: "true"
+      PWM_SESSION_IDLE_MINUTES: "60"
+      PWM_SESSION_MAX_HOURS: "24"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  # Optional: automatic HTTPS with Let's Encrypt. Uncomment, set your domain in deploy/Caddyfile,
+  # and change the Caddyfile upstream to pwmanager:8000.
+  # caddy:
+  #   image: caddy:2
+  #   restart: unless-stopped
+  #   ports: ["80:80", "443:443"]
+  #   volumes:
+  #     - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+  #     - caddy_data:/data
+  #   depends_on: [pwmanager]
+
+# volumes:
+#   caddy_data:

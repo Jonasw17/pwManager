@@ -1,0 +1,11 @@
+.venv
+.git
+.idea
+__pycache__
+.pytest_cache
+data
+tests
+*.key
+*.pass
+*.csv
+pwmanager-backup-*.json

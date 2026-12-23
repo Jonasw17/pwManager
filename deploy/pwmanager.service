@@ -1,0 +1,33 @@
+# systemd unit for running without Docker.
+#   sudo useradd --system --home /opt/pwmanager pwm
+#   sudo cp -r . /opt/pwmanager && cd /opt/pwmanager
+#   sudo python3 -m venv .venv && sudo .venv/bin/pip install -r requirements.txt
+#   sudo mkdir -p /var/lib/pwmanager && sudo chown pwm:pwm /var/lib/pwmanager
+#   sudo cp deploy/pwmanager.service /etc/systemd/system/ && sudo systemctl enable --now pwmanager
+[Unit]
+Description=pwManager password vault
+After=network.target
+
+[Service]
+User=pwm
+Group=pwm
+WorkingDirectory=/opt/pwmanager
+Environment=PWM_DATA_DIR=/var/lib/pwmanager
+Environment=PWM_REGISTRATION=auto
+ExecStart=/opt/pwmanager/.venv/bin/uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips 127.0.0.1 --no-server-header
+Restart=on-failure
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ReadWritePaths=/var/lib/pwmanager
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=true
+MemoryDenyWriteExecute=true
+
+[Install]
+WantedBy=multi-user.target

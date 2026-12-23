@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>pwManager</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/css/styles.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <noscript><p class="center-msg">pwManager needs JavaScript: all encryption happens in your browser.</p></noscript>
+
+  <!-- ============================================================ auth -->
+  <main id="view-auth" class="auth-wrap" hidden>
+    <section class="card auth-card">
+      <div class="brand"><img src="/favicon.svg" alt="" width="40" height="40"><h1>pwManager</h1></div>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" data-auth-tab="login" role="tab">Log in</button>
+        <button type="button" class="tab" data-auth-tab="register" role="tab" id="tab-register">Create account</button>
+      </div>
+
+      <form id="form-login" class="stack" autocomplete="on">
+        <label>Username <input name="username" autocomplete="username" required autocapitalize="off" spellcheck="false"></label>
+        <label>Master password <input name="password" type="password" autocomplete="current-password" required></label>
+        <label id="login-totp" hidden>Two-factor code <input name="totp" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label>
+        <button class="btn primary" type="submit">Unlock vault</button>
+        <p class="error" role="alert"></p>
+      </form>
+
+      <form id="form-register" class="stack" hidden autocomplete="off">
+        <label>Username <input name="username" autocomplete="username" required minlength="3" maxlength="64" autocapitalize="off" spellcheck="false"></label>
+        <label>Master password <input name="password" type="password" autocomplete="new-password" required minlength="10"></label>
+        <div class="meter"><span></span></div>
+        <label>Repeat master password <input name="password2" type="password" autocomplete="new-password" required></label>
+        <p class="hint">Your master password is <strong>never sent to the server</strong> and cannot be recovered. If you forget it, your vault is gone. Use a long passphrase you can remember.</p>
+        <button class="btn primary" type="submit">Create vault</button>
+        <p class="error" role="alert"></p>
+      </form>
+      <p class="hint" id="registration-closed" hidden>Registration is closed on this server.</p>
+    </section>
+  </main>
+
+  <!-- ============================================================ unlock -->
+  <main id="view-unlock" class="auth-wrap" hidden>
+    <section class="card auth-card">
+      <div class="brand"><img src="/favicon.svg" alt="" width="40" height="40"><h1>Vault locked</h1></div>
+      <p class="muted">Logged in as <strong id="unlock-user"></strong></p>
+      <form id="form-unlock" class="stack">
+        <input type="text" name="username" autocomplete="username" hidden>
+        <label>Master password <input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="btn primary" type="submit">Unlock</button>
+        <button class="btn ghost" type="button" data-action="logout">Log out</button>
+        <p class="error" role="alert"></p>
+      </form>
+    </section>
+  </main>
+
+  <!-- ============================================================ vault -->
+  <div id="view-vault" class="app" hidden>
+    <header class="topbar">
+      <button class="icon-btn only-mobile" data-action="toggle-sidebar" aria-label="Menu">☰</button>
+      <div class="brand small"><img src="/favicon.svg" alt="" width="26" height="26"><span>pwManager</span></div>
+      <input id="search" type="search" placeholder="Search vault…  ( / )" autocomplete="off" spellcheck="false">
+      <button class="btn primary" data-action="new-item">+ New</button>
+      <button class="icon-btn" data-action="generator" title="Password generator" aria-label="Password generator">⚄</button>
+      <button class="icon-btn" data-action="settings" title="Settings" aria-label="Settings">⚙</button>
+      <button class="icon-btn" data-action="lock" title="Lock" aria-label="Lock">🔒</button>
+    </header>
+
+    <nav class="sidebar" id="sidebar">
+      <button class="nav-item active" data-filter="all">All items <span class="count" id="count-all"></span></button>
+      <button class="nav-item" data-filter="favorites">★ Favorites <span class="count" id="count-fav"></span></button>
+      <button class="nav-item" data-filter="totp">⏱ Authenticator <span class="count" id="count-totp"></span></button>
+      <button class="nav-item" data-filter="audit">🛡 Security report <span class="count warn" id="count-audit"></span></button>
+      <h3>Folders</h3>
+      <div id="folder-list"></div>
+    </nav>
+
+    <section class="list-pane">
+      <div class="list-head"><span id="list-title">All items</span><span class="muted" id="list-count"></span></div>
+      <ul id="item-list" class="item-list"></ul>
+      <div id="audit-pane" class="audit" hidden></div>
+    </section>
+
+    <section class="detail-pane" id="detail"></section>
+  </div>
+
+  <!-- ============================================================ dialogs -->
+  <dialog id="dlg-item" class="dialog">
+    <form method="dialog" class="stack" id="form-item" autocomplete="off">
+      <h2 id="item-dlg-title">New item</h2>
+      <label>Name <input name="name" required maxlength="200"></label>
+      <label>Username / email <input name="username" maxlength="500" autocapitalize="off" spellcheck="false"></label>
+      <label>Password
+        <span class="input-row">
+          <input name="password" type="password" maxlength="2000" autocomplete="new-password" spellcheck="false">
+          <button type="button" class="icon-btn" data-action="toggle-visibility" title="Show/hide">👁</button>
+          <button type="button" class="icon-btn" data-action="fill-generated" title="Generate">⚄</button>
+        </span>
+      </label>
+      <div class="meter"><span></span></div>
+      <label>Website <input name="url" maxlength="2000" placeholder="https://example.com" autocapitalize="off" spellcheck="false"></label>
+      <label>Folder <input name="folder" list="folder-options" maxlength="100"></label>
+      <datalist id="folder-options"></datalist>
+      <label>Authenticator key (TOTP) <input name="totp" maxlength="1000" placeholder="Base32 secret or otpauth:// URI" autocapitalize="off" spellcheck="false"></label>
+      <label>Notes <textarea name="notes" rows="4" maxlength="20000"></textarea></label>
+      <label class="check"><input type="checkbox" name="favorite"> Favorite</label>
+      <p class="error" role="alert"></p>
+      <div class="row end">
+        <button type="button" class="btn ghost" data-close>Cancel</button>
+        <button class="btn primary" value="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-generator" class="dialog">
+    <form method="dialog" class="stack">
+      <h2>Password generator</h2>
+      <div class="gen-output"><code id="gen-value"></code></div>
+      <div class="meter"><span></span></div>
+      <label>Length: <strong id="gen-length-label">20</strong>
+        <input type="range" id="gen-length" min="8" max="64" value="20">
+      </label>
+      <div class="grid2">
+        <label class="check"><input type="checkbox" id="gen-lower" checked> a-z</label>
+        <label class="check"><input type="checkbox" id="gen-upper" checked> A-Z</label>
+        <label class="check"><input type="checkbox" id="gen-digits" checked> 0-9</label>
+        <label class="check"><input type="checkbox" id="gen-symbols" checked> !@#$%</label>
+        <label class="check"><input type="checkbox" id="gen-ambiguous"> Look-alikes (l I O 0 1)</label>
+      </div>
+      <div class="row end">
+        <button type="button" class="btn ghost" data-action="regen">↻ Regenerate</button>
+        <button type="button" class="btn" data-action="copy-generated">Copy</button>
+        <button class="btn primary" value="use" id="gen-use">Use</button>
+        <button class="btn ghost" value="close">Close</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-settings" class="dialog wide">
+    <div class="stack">
+      <div class="row between"><h2>Settings</h2><button class="icon-btn" data-close aria-label="Close">✕</button></div>
+
+      <details open>
+        <summary>General</summary>
+        <div class="stack pad">
+          <label>Auto-lock after inactivity
+            <select id="set-autolock">
+              <option value="1">1 minute</option><option value="5">5 minutes</option>
+              <option value="15">15 minutes</option><option value="30">30 minutes</option>
+              <option value="60">1 hour</option><option value="0">Never (not recommended)</option>
+            </select>
+          </label>
+          <label>Clear clipboard after copying
+            <select id="set-clipboard">
+              <option value="15">15 seconds</option><option value="30">30 seconds</option>
+              <option value="60">1 minute</option><option value="0">Never</option>
+            </select>
+          </label>
+          <label>Theme
+            <select id="set-theme"><option value="auto">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
+          </label>
+        </div>
+      </details>
+
+      <details>
+        <summary>Change master password</summary>
+        <form id="form-change-pw" class="stack pad">
+          <label>Current master password <input type="password" name="current" required autocomplete="current-password"></label>
+          <label>New master password <input type="password" name="new" required minlength="10" autocomplete="new-password"></label>
+          <div class="meter"><span></span></div>
+          <label>Repeat new master password <input type="password" name="new2" required autocomplete="new-password"></label>
+          <p class="hint">Other devices will be logged out.</p>
+          <button class="btn primary">Change master password</button>
+          <p class="error" role="alert"></p>
+        </form>
+      </details>
+
+      <details>
+        <summary>Two-factor authentication <span class="badge" id="totp-badge"></span></summary>
+        <div class="stack pad" id="totp-section"></div>
+      </details>
+
+      <details>
+        <summary>Import</summary>
+        <div class="stack pad">
+          <p class="hint">Everything is decrypted and re-encrypted in this browser. Nothing is uploaded in plain text.</p>
+          <label>CSV (Bitwarden, Chrome, Firefox, 1Password, generic)
+            <input type="file" id="import-csv" accept=".csv,text/csv"></label>
+          <label>pwManager encrypted backup (.json)
+            <input type="file" id="import-backup" accept=".json,application/json"></label>
+          <fieldset class="stack">
+            <legend>Old pwManager (Python version): key file + password file</legend>
+            <label>Key file (.key) <input type="file" id="import-legacy-key" accept=".key"></label>
+            <label>Password file (.pass) <input type="file" id="import-legacy-pass" accept=".pass,.txt"></label>
+            <label>Put them in folder <input id="import-legacy-folder" value="Imported (legacy)"></label>
+            <button type="button" class="btn" data-action="import-legacy">Import legacy files</button>
+          </fieldset>
+          <p class="status" id="import-status" role="status"></p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Export &amp; backup</summary>
+        <div class="stack pad">
+          <button type="button" class="btn" data-action="export-backup">Download encrypted backup (.json)</button>
+          <p class="hint">Restorable with your current master password, safe to store anywhere.</p>
+          <button type="button" class="btn danger-outline" data-action="export-csv">Export unencrypted CSV…</button>
+          <p class="hint">For moving to another password manager. Delete the file afterwards.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Active sessions</summary>
+        <div class="stack pad">
+          <ul id="session-list" class="session-list"></ul>
+          <button type="button" class="btn" data-action="revoke-sessions">Log out all other sessions</button>
+        </div>
+      </details>
+
+      <details>
+        <summary class="danger-text">Delete account</summary>
+        <form id="form-delete" class="stack pad">
+          <p class="hint">Permanently deletes your account and every item in it. This cannot be undone.</p>
+          <label>Master password <input type="password" name="password" required autocomplete="current-password"></label>
+          <label>Type <code>DELETE</code> to confirm <input name="confirm" required pattern="DELETE"></label>
+          <button class="btn danger">Delete my account</button>
+          <p class="error" role="alert"></p>
+        </form>
+      </details>
+      <p class="muted small" id="about-line"></p>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-prompt" class="dialog">
+    <form method="dialog" class="stack">
+      <h2 id="prompt-title"></h2>
+      <p id="prompt-text" class="hint"></p>
+      <input id="prompt-input" type="password">
+      <div class="row end">
+        <button type="button" class="btn ghost" data-close>Cancel</button>
+        <button class="btn primary" value="ok" id="prompt-ok">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="busy" class="busy" hidden><div class="spinner"></div><span id="busy-text">Working…</span></div>
+</body>
+</html>

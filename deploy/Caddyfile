@@ -1,0 +1,7 @@
+# Caddy gets and renews a Let's Encrypt certificate automatically.
+# Point a DNS record for this name at your server first, and open ports 80 + 443.
+vault.example.com {
+	encode gzip
+	# Use pwmanager:8000 instead if Caddy runs inside docker-compose.
+	reverse_proxy 127.0.0.1:8000
+}

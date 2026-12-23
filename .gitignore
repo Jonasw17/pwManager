@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Runtime data - contains your vault database and server secret
+data/
+
+# Legacy vault files and any exports - never commit these
+*.key
+*.pass
+pwmanager-backup-*.json
+pwmanager-export-*.csv
+
+.idea/
