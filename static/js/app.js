@@ -1,8 +1,9 @@
-import * as C from "./crypto.js";
+// Asset version: bump the ?v= in index.html and below whenever static files change, so caches (browser, Cloudflare) fetch them fresh.
+import * as C from "./crypto.js?v=2";
 import {
   $, $$, h, generatePassword, strength, csvToItems, toCSV, download, readFile,
   hostOf, safeHref, timeAgo, avatarColor,
-} from "./util.js";
+} from "./util.js?v=2";
 
 // ============================================================================ state
 const state = {
@@ -502,7 +503,7 @@ function openEditor(item = null, preset = {}) {
   const d = item ? item.data : { folder: state.filter.startsWith("folder:") ? state.filter.slice(7) : "", favorite: state.filter === "favorites", ...preset };
   for (const k of ["name", "username", "password", "url", "folder", "totp", "notes"]) f[k].value = d[k] || "";
   f.favorite.checked = !!d.favorite;
-  f.hidden.checked = !!d.hidden;
+  f.elements.hidden.checked = !!d.hidden;
   f.password.type = "password";
   updateItemMeter();
   dlg.returnValue = "";
@@ -515,7 +516,7 @@ function openEditor(item = null, preset = {}) {
       ...(item ? item.data : {}),
       name: f.name.value.trim(), username: f.username.value.trim(), password: f.password.value,
       url: f.url.value.trim(), folder: f.folder.value.trim(), totp: f.totp.value.trim(),
-      notes: f.notes.value, favorite: f.favorite.checked, hidden: f.hidden.checked,
+      notes: f.notes.value, favorite: f.favorite.checked, hidden: f.elements.hidden.checked,
     };
     if (!data.name) return setError(f, "Give the item a name");
     if (data.totp) {
