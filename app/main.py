@@ -136,6 +136,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             h["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"
         if path.startswith("/api/") or path in {"/", "/index.html"}:
             h["Cache-Control"] = "no-store"
+        elif "Cache-Control" not in h:
+            # Always revalidate (cheap 304 via ETag) so updates reach the browser immediately.
+            h["Cache-Control"] = "no-cache"
         return response
 
     # ---------------------------------------------------------------- helpers
