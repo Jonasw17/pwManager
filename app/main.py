@@ -117,7 +117,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if request.headers.get(CSRF_HEADER) != CSRF_VALUE:
                 return JSONResponse({"detail": "Missing CSRF header"}, status_code=403)
             origin = request.headers.get("origin")
-            if origin and urlsplit(origin).netloc != request.headers.get("host"):
+            if (origin and urlsplit(origin).netloc != request.headers.get("host")
+                    and origin.rstrip("/") not in settings.allowed_origins):
                 return JSONResponse({"detail": "Cross-origin request rejected"}, status_code=403)
 
         response = await call_next(request)

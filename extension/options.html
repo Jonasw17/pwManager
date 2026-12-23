@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>pwManager settings</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body class="options">
+  <h1>pwManager extension</h1>
+  <form id="f" class="stack">
+    <label>Vault address <input name="vaultUrl" type="url" required placeholder="https://vault.example.com"></label>
+    <label>Lock after inactivity
+      <select name="autolockMinutes">
+        <option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option>
+        <option value="60">1 hour</option><option value="240">4 hours</option><option value="0">Only when Chrome closes</option>
+      </select>
+    </label>
+    <label>Clear copied passwords after
+      <select name="clipboardSeconds"><option value="30">30 seconds</option><option value="60">1 minute</option><option value="0">Never</option></select>
+    </label>
+    <button class="btn primary">Save &amp; grant access</button>
+    <p id="status" class="hint"></p>
+  </form>
+  <p class="hint">Keyboard shortcut: Ctrl+Shift+L fills the login for the current site. Change it at
+    <code>chrome://extensions/shortcuts</code>.</p>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "pwManager",
+  "version": "1.0.0",
+  "description": "Fill logins from your self-hosted pwManager vault. Decrypts locally; the vault key never leaves your browser.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwwywVsy60fisfW2YfmWqX7SbPC/2WC9KhS6mRfg+BxI74YK7UA/zhHOwGeRaxe83BpfSYn+gGP+GSD1IJNAkOeI0jINhs/SzvaYDwF1F7HYHe0VGMXFLFyuPKPUsL0aq4EbfIfHNUU44Id8OyJFvpLGErqorvaDSfGkcbmY5vHn8y1ZB4BXoG2Cx9ox44y/DEm4xbJYF4IvtuuQG3gHesG0e7NEjhoYFZzgV8eRn2aHI2xttdr+OTVX77ac4V8nxuE+lzw87x4OmtSacdsM3wmpj01e2W4i6PSdVs+nxv6ecB0BPXiCB9wRxgauKLMJmYMV5OtgRVB7w/My1jNT45QIDAQAB",
+  "minimum_chrome_version": "127",
+  "permissions": ["storage", "activeTab", "scripting", "alarms", "offscreen"],
+  "optional_host_permissions": ["https://*/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "pwManager",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png" }
+  },
+  "options_page": "options.html",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "commands": {
+    "fill-login": {
+      "suggested_key": { "default": "Ctrl+Shift+L", "mac": "Command+Shift+L" },
+      "description": "Fill the login for this site"
+    }
+  },
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'" }
+}

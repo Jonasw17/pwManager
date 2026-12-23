@@ -18,6 +18,24 @@ All encryption happens in your browser. The server never sees your master passwo
 - Auto-lock after inactivity, clipboard auto-clear, search, keyboard shortcuts (`/` to search, `n` for a new item), dark mode, works on phones
 - Hardened server: brute-force lockout, CSRF protection, strict CSP, HttpOnly/SameSite cookies, session list with remote logout, no third-party JS
 
+## Chrome extension (autofill)
+
+`extension/` is a Chrome extension that fills logins from your vault.
+
+1. `chrome://extensions` → turn on **Developer mode** → **Load unpacked** → select the `extension` folder.
+2. In the extension's settings, enter your vault address and allow access to it.
+3. On the server, add `PWM_ALLOWED_ORIGINS=chrome-extension://obebapognkmghoehhmcmkdkgjekjfppd` to `.env`
+   and run `sudo docker compose up -d`. The ID is fixed by the `key` in `manifest.json`.
+4. Click the toolbar icon, unlock with your master password, then click **Fill**, or press **Ctrl+Shift+L**.
+
+How it stays safe:
+- It can only reach your vault's address, and it touches a page only when you click it or press the shortcut (`activeTab`).
+- It decrypts locally. The unlocked vault lives in Chrome's in-memory session storage: it's never written to disk, it's wiped when Chrome closes, and it auto-locks.
+- It fills only on the matching site (or its subdomains), only visible fields, the password only into password fields, and never on plain-HTTP pages.
+- Copied passwords are cleared from the clipboard after 30 seconds.
+
+Logins are matched by their **Website** field, so give imported items a URL.
+
 ## How the encryption works
 
 ```

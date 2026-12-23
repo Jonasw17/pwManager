@@ -34,6 +34,7 @@ services:
       - /tmp:size=16m,noexec,nosuid,nodev
     environment:
       PWM_REGISTRATION: ${PWM_REGISTRATION:-auto}
+      PWM_ALLOWED_ORIGINS: ${PWM_ALLOWED_ORIGINS:-}
       PWM_COOKIE_SECURE: "true"
       PWM_SESSION_IDLE_MINUTES: "60"
       PWM_SESSION_MAX_HOURS: "24"

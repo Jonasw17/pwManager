@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/icon32.png" alt="" width="20" height="20"><strong>pwManager</strong>
+    <span class="grow"></span>
+    <button class="icon" id="btn-open" title="Open vault">↗</button>
+    <button class="icon" id="btn-options" title="Settings">⚙</button>
+    <button class="icon" id="btn-lock" title="Lock" hidden>🔒</button>
+  </header>
+
+  <section id="v-setup" hidden class="stack pad">
+    <p>Set your vault address and allow the extension to reach it.</p>
+    <button class="btn primary" id="btn-setup">Open settings</button>
+  </section>
+
+  <form id="v-locked" hidden class="stack pad">
+    <label id="row-user">Username <input name="username" autocomplete="username" spellcheck="false" autocapitalize="off"></label>
+    <label>Master password <input name="password" type="password" autocomplete="current-password" required></label>
+    <label id="row-totp" hidden>Two-factor code <input name="totp" inputmode="numeric" autocomplete="one-time-code"></label>
+    <button class="btn primary" id="btn-unlock">Unlock</button>
+    <p class="error" id="lock-error"></p>
+  </form>
+
+  <section id="v-unlocked" hidden>
+    <div class="pad"><input id="search" type="search" placeholder="Search vault…" autocomplete="off" spellcheck="false"></div>
+    <h2 id="list-title"></h2>
+    <ul id="list"></ul>
+    <p class="hint pad" id="sync-status"></p>
+  </section>
+  <div id="toast"></div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

@@ -26,6 +26,8 @@ class Settings:
     max_login_failures: int
     lockout_minutes: int
     secret_key: bytes
+    # Extra Origins allowed to call the API, e.g. the browser extension: chrome-extension://<id>
+    allowed_origins: tuple[str, ...] = ()
 
     @property
     def db_path(self) -> Path:
@@ -63,4 +65,5 @@ def load_settings() -> Settings:
         max_login_failures=int(os.environ.get("PWM_MAX_LOGIN_FAILURES", "5")),
         lockout_minutes=int(os.environ.get("PWM_LOCKOUT_MINUTES", "15")),
         secret_key=_load_secret(data_dir),
+        allowed_origins=tuple(o.strip().rstrip('/') for o in os.environ.get('PWM_ALLOWED_ORIGINS', '').split(',') if o.strip()),
     )

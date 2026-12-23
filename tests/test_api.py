@@ -177,3 +177,19 @@ def test_security_headers_and_static(client):
     assert "script-src 'self'" in r.headers["content-security-policy"]
     assert r.headers["x-frame-options"] == "DENY"
     assert client.get("/js/app.js").status_code == 200
+
+
+def test_allowed_extension_origin(make_client):
+    ext = "chrome-extension://abcdefghijklmnopabcdefghijklmnop"
+    c = make_client(allowed_origins=(ext,))
+    register(c)
+    assert c.post("/api/items", json={"data": cipher()}, headers={**H, "Origin": ext}).status_code == 201
+    other = "chrome-extension://pppppppppppppppppppppppppppppppp"
+    assert c.post("/api/items", json={"data": cipher()}, headers={**H, "Origin": other}).status_code == 403
+
+
+def test_extension_crypto_matches_web_app():
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    assert (root / "extension/lib/crypto.js").read_bytes() == (root / "static/js/crypto.js").read_bytes(), \
+        "copy static/js/crypto.js to extension/lib/crypto.js"
