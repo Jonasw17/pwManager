@@ -1,6 +1,8 @@
 # Used by docker-compose.yml. Settings come from .env:
 #   PWM_HOSTS       comma-free, space-separated list of names/IPs the vault is reached by
 #   PWM_HTTPS_PORT  external HTTPS port (Caddy listens on 8443 inside the container)
+#   PWM_TRUSTED_PROXY  IP/CIDR of a reverse proxy in front of Caddy (e.g. Nginx Proxy Manager). Only that proxy
+#                   may tell us the visitor's real IP (via X-Real-IP), which the login lockout relies on.
 #   PWM_TLS         "internal" = Caddy's own local CA (LAN use; trust caddy/data/caddy/pki/authorities/local/root.crt
 #                   on your devices), or an e-mail address for a real Let's Encrypt certificate
 #                   (needs a public domain and port 443 reachable).
@@ -13,6 +15,8 @@
 	default_sni {$PWM_DEFAULT_SNI}
 	servers {
 		protocols h1 h2
+		trusted_proxies static {$PWM_TRUSTED_PROXY:127.0.0.1/32}
+		client_ip_headers X-Real-IP X-Forwarded-For
 	}
 }
 
@@ -23,5 +27,8 @@ https://{$PWM_HOSTS} {
 		Strict-Transport-Security "max-age=63072000"
 		-Server
 	}
-	reverse_proxy pwmanager:8000
+	reverse_proxy pwmanager:8000 {
+		# Hand the app exactly one, already-validated client IP.
+		header_up X-Forwarded-For {client_ip}
+	}
 }
